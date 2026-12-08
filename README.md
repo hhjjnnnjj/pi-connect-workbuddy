@@ -246,6 +246,35 @@ embedding 模型必须手工灌（HF 在本机不可达）：`scripts/install-em
 
 **副作用**：激活/移除工具会走官方 fallback，可能重建 system prompt、掉 provider prefix-cache。
 省的是请求体，不是保证缓存命中。MCP 工具被踢出 active 后，用前需先 `lazy` 激活。
+
+## pi-compound 补丁（`scripts/patch-compound.sh`）
+
+`pi update` 会覆盖 `node_modules` 里的源码，下面 5 处补丁全部丢失。跑一次脚本恢复（幂等）：
+
+```bash
+bash scripts/patch-compound.sh --check   # 只看状态
+bash scripts/patch-compound.sh           # 重放
+```
+
+| # | 补丁 | 解决什么 |
+|---|---|---|
+| 1 | `parseJsonLoose` + `salvageTruncatedJson` | 上游只去 ` ```json ` 围栏就 `JSON.parse`；模型带前言或被输出上限截断时报 `Unexpected end of JSON input` |
+| 2 | 两处 `complete()` 加 `maxTokens: 8192` | 不设上限时输出被静默截断，JSON 不完整 |
+| 3 | `MAX_TRANSCRIPT_CHARS` 400k → 120k | 40 万字符≈10 万 token，对 16k 输出模型是纯浪费 |
+| 4 | `resolveGateModel` 跟随 stage1 模型 | 上游硬编码 `anthropic/claude-opus-4-5`；本机无该凭据，`find()` 仍能找到模型 → 实际调用返回 `stopReason=error`、`blocks=[]`、`usage=0` → 空响应 → 同一句 JSON 解析错 |
+| 5 | stage2 失败时落盘 `.log/stage2-raw-*.txt` | 诊断：记录 `stopReason` / `blocks` / `usage` / 完整 `responseText`。**这条是定位第 4 条的关键** |
+
+补丁 4 的诊断结论（实测）：
+
+```
+stopReason=error
+blocks=[]
+usage={input:0, output:0, totalTokens:0}
+```
+
+0 token 说明请求根本没成功，不是解析问题。修完后 stage2 正常工作：stage1 5 条候选 → gate 批准 2 条、驳回 3 条。
+
+同样机制的补丁还有一个：`contrarian` 的 `getPiInvocation`（SDK host 下会 spawn 错入口，导致工具静默返回空）。
 ## 已知限制
 
 - **积分与免费档**：`x0.00` 的模型（如 `hy4flash-free`）不扣积分、额度用完前可一直用；付费模型在积分为 0 时直接失败。所以记得至少保留一个 `x0.00` 模型当兜底。
