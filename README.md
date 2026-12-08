@@ -232,6 +232,20 @@ Doze 白名单、`RUN_ANY_IN_BACKGROUND=allow`、`am set-standby-bucket` 全试�
 
 embedding 模型必须手工灌（HF 在本机不可达）：`scripts/install-embedding-model.sh`。
 
+
+## 灵活工具（pi-cache-stack）
+
+这台 Pi 装了 20+ 个包、3 个 MCP 服务器共 173 个工具。全塞进 system prompt 是 152.8KB/请求。
+用 `pi-cache-stack` 把工具变成按需激活：实测 active 18 个、**请求体 10.4KB（7%）**。
+
+配置 `~/.pi/agent/cache-stack.json`：
+
+- `lazyTools.alwaysActive`：常驻工具（基础 7 个 + `wb_*` 常用 + `context_search` + `memory_*` + `lazy`）
+- 其余 251 个工具（含全部 `mcp__*`）进 inactive，靠 `lazy({search:"..."})` 检索、`lazy({activate:[...]})` 激活
+- `toolOutput`：bash/read/grep/find/ls/android_shizuku 超 24KB 自动截断，完整输出留文件
+
+**副作用**：激活/移除工具会走官方 fallback，可能重建 system prompt、掉 provider prefix-cache。
+省的是请求体，不是保证缓存命中。MCP 工具被踢出 active 后，用前需先 `lazy` 激活。
 ## 已知限制
 
 - **积分与免费档**：`x0.00` 的模型（如 `hy4flash-free`）不扣积分、额度用完前可一直用；付费模型在积分为 0 时直接失败。所以记得至少保留一个 `x0.00` 模型当兜底。
