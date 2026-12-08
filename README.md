@@ -14,7 +14,7 @@
 原项目两部分，移植策略不同：
 
 | 部分 | 处理 | 原因 |
-|---|---|---|
+| --- | --- | --- |
 | 本机反代服务 `server.mjs` | **原样保留，一行未改**（`bridge/`，部署到 `/root/workbuddy-bridge`） | 它本身就是零依赖 Node 的 OpenAI 兼容网关，和宿主无关。Pi 与它同在容器内，走 `127.0.0.1` 即可 |
 | Operit ToolPkg（Compose 面板 + 15 工具 + 发消息前钩子） | **重写为 Pi 扩展**（`extensions/workbuddy/`） | Compose DSL、`Tools.Net.http`、`Tools.System.terminal`、`getEnv` 都是 Operit 宿主 API，Pi 里没有 |
 
@@ -41,14 +41,14 @@ Pi 侧三件事：
 两层，运行时一层管「马上能用」，磁盘一层管「以后一直在」：
 
 | 层 | 位置 | 生效范围 |
-|---|---|---|
+| --- | --- | --- |
 | 运行时注册 | `pi.registerProvider()` | 当前这次 Pi 运行（登录/换号/`/wb sync` 后立即刷新） |
 | 磁盘配置 | `<agent-dir>/models.json`（默认 `~/.pi/agent/models.json`） | 所有新会话，不依赖扩展是否加载 |
 
 两个 provider：
 
 | provider | baseUrl | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `workbuddy-cn` | `http://127.0.0.1:8787/cn/v1` | 国内版 |
 | `workbuddy-global` | `http://127.0.0.1:8787/global/v1` | 国际版 |
 
@@ -99,7 +99,7 @@ pi install /root/projects/default/pi-connect-workbuddy
 ## 工具对照（Operit 15 个 → Pi 15 个）
 
 | 工具 | 作用 | 移植差异 |
-|---|---|---|
+| --- | --- | --- |
 | `wb_status` | 服务状态 + 双区域登录态 | — |
 | `wb_accounts` | 列出已保存账号（不含令牌） | — |
 | `wb_account_use` | 切换当前账号 | 切换后自动重注册 provider |
@@ -135,7 +135,7 @@ pi install /root/projects/default/pi-connect-workbuddy
 原项目四层保护，Pi 侧一一对应：
 
 | 层 | 原实现 | Pi 实现 |
-|---|---|---|
+| --- | --- | --- |
 | 发消息前检查 | `before_send_to_model` 钩子探测 `/admin/hook-ping` | `before_provider_request` 钩子探测 `/healthz`（缓存 10 秒，拉起尝试 30 秒最多一次） |
 | 每分钟巡检 | `watchdog.sh` | 原样沿用，同一份脚本 |
 | 面板手动控制 | 面板按钮 | `/wb service start\|stop\|restart`、`wb_service` 工具 |
@@ -153,7 +153,7 @@ pi install /root/projects/default/pi-connect-workbuddy
 服务端 `config.json`（`/root/workbuddy-bridge/config.json`，首次启动自动生成）：
 
 | 键 | 默认 | 说明 |
-|---|---|---|
+| --- | --- | --- |
 | `port` | `8787` | 监听端口，扩展按它推导 baseUrl |
 | `apiKey` | 随机 | 扩展自动读取；`/{region}/v1/*` 需要 `Authorization: Bearer` |
 | `region` | `cn` | 默认区域 |
@@ -194,7 +194,7 @@ WORKBUDDY_BRIDGE_URL=http://127.0.0.1:8899 WORKBUDDY_BRIDGE_KEY=stub-key-123456 
 ## 与原项目的差异 / 未移植
 
 | 原项目 | 移植后 | 原因 |
-|---|---|---|
+| --- | --- | --- |
 | 侧边栏 Compose DSL 面板（PrimaryTabRow、卡片、折叠、进度条） | `/wb` 命令 + `EntryRenderer` 文本面板 | Pi 没有 Compose DSL；`ctx.ui.custom()` 自绘能做同等形态，但优先保证工具与 provider 可用（见「后续可做」） |
 | 「同步到配置」写入 Operit 的 `list_model_configs` / `create_model_config` | 注册 Pi provider | Pi 里不存在 Operit 模型配置概念 |
 | 「全部领取」按钮二次确认 | `wb_checkin(all)` + 命令确认 | 工具内不再叠加确认，避免 Agent 调用时被阻断（`ctx.ui.confirm` 在无 UI 模式会被跳过） |
@@ -257,7 +257,7 @@ bash scripts/patch-compound.sh           # 重放
 ```
 
 | # | 补丁 | 解决什么 |
-|---|---|---|
+| --- | --- | --- |
 | 1 | `parseJsonLoose` + `salvageTruncatedJson` | 上游只去 ` ```json ` 围栏就 `JSON.parse`；模型带前言或被输出上限截断时报 `Unexpected end of JSON input` |
 | 2 | 两处 `complete()` 加 `maxTokens: 8192` | 不设上限时输出被静默截断，JSON 不完整 |
 | 3 | `MAX_TRANSCRIPT_CHARS` 400k → 120k | 40 万字符≈10 万 token，对 16k 输出模型是纯浪费 |
@@ -278,7 +278,7 @@ usage={input:0, output:0, totalTokens:0}
 
 ## 本机插件盘点（2026-12-08）
 
-19 个包，928MB（其中 onnxruntime 288M + transformers 144M 是本地 embedding 模型）。
+17 个包，925MB（2026-12-08 卸载 pi-superagent 与 pi-smart-compact 后）（其中 onnxruntime 288M + transformers 144M 是本地 embedding 模型）。
 每次请求的工具声明：**10.4KB / 152.8KB（7%）**，靠 `pi-cache-stack` 做按需激活。
 
 ### 基础设施
@@ -298,7 +298,7 @@ usage={input:0, output:0, totalTokens:0}
 | `pi-lens` | 4.5.3 | 31M | LSP / ast-grep / 诊断 | ✅ 30天 36 次 |
 | `pi-context-engine` | 0.15.0 | 18M+148M | 语义索引（1524 chunks） | ✅ 98% token 节省 |
 | `pi-context-view` | 0.9.1 | 770K | `/context usage` | ✅ |
-| `pi-smart-compact` | 10.9.0 | 3.1M | 可回滚压缩 | ⚠️ 未验证 |
+| ~~`pi-smart-compact`~~ | ~~10.9.0~~ | ~~3.1M~~ | 可回滚压缩 | ❌ 已卸载（2026-12-08，未验证效果且与 context-engine 重叠） |
 | `pi-compound` | 0.1.0 | 143K | 历史会话 → 偏好文档 | ✅ 5 处补丁 |
 | `pi-memory` | 0.4.2 | 127K | 长期记忆 + qmd | ✅ 23 次 |
 
@@ -308,7 +308,7 @@ usage={input:0, output:0, totalTokens:0}
 |---|---|---|---|---|
 | `pi-background-tasks` | 2.6.10 | 6.5M | `bg_run` + **`fusion_*` 五模型融合推理** | ✅ bg_run 50 次；fusion 历来 0 次 |
 | `pi-btw` | 0.9.0 | 434K | `/btw` 旁支对话 | ⚠️ 未用过 |
-| `pi-superagent` (vendor) | 0.1.0 | 1.6M | GitHub issue → PR | ⚠️ 未用过 |
+| ~~`pi-superagent`~~ (vendor) | ~~0.1.0~~ | ~~1.6M~~ | GitHub issue → PR | ❌ 已卸载（从未使用；源码保留在 vendor/） |
 | `pi-agent-browser-native` | 0.9.62 | 601K | 浏览器自动化 | ✅ 52 次 |
 
 ### 自我改进
