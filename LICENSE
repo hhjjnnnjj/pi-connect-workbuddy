@@ -1,0 +1,71 @@
+MIT License
+
+Copyright (c) 2026 LaoDing (original project: dsh-connect-workbuddy)
+Copyright (c) 2026 gukangran2026-source (Operit port)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+This project is an Operit port of dsh-connect-workbuddy
+(https://github.com/dingminhua/dsh-connect-workbuddy), which is licensed
+under the MIT License, Copyright (c) 2026 LaoDing.
+
+The upstream calling logic, authentication header conventions and token
+refresh mechanism are aligned with the original project. The original
+copyright notice is retained here in full compliance with the MIT License
+requirements for redistributed derivative works.
+
+---
+
+ADDITIONAL DISCLAIMER (applies in addition to the MIT warranty disclaimer above)
+
+This Software is provided for personal interoperability and technical study
+only. It is not affiliated with, endorsed by, or sponsored by Tencent,
+WorkBuddy, CodeBuddy, DeepSeek, or Operit. It contains no credentials, keys,
+tokens, accounts, subscriptions, or billable resources, and it does not
+modify, circumvent, or defeat any upstream authentication, authorization,
+billing, or rate-limiting control.
+
+By downloading, installing, running, copying, modifying, or distributing any
+part of this Software, you accept the full disclaimer published in README.md
+("免责声明" section), which includes, without limitation:
+
+  - You are solely responsible for confirming that your use complies with the
+    terms of service of every upstream provider and with the laws of your
+    jurisdiction.
+  - You are solely responsible for the security of your own credentials and
+    for any token stored locally in plaintext by this Software.
+  - You bear all costs (subscription fees, credit consumption, network usage,
+    device wear) arising from your use of this Software.
+  - The authors exclude all liability for upstream API changes, upstream
+    account actions (rate limiting, suspension, termination, chargeback),
+    credential leakage, data loss, service interruption, and any direct,
+    indirect, incidental, consequential, punitive, or lost-profit damages.
+  - The authors' aggregate liability is capped at the amount you actually paid
+    to obtain this Software, which is zero, because it is free open-source
+    software.
+
+THIS SOFTWARE IS PROVIDED "AS IS", WITHOUT ANY WARRANTY OF ANY KIND, INCLUDING
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT,
+AVAILABILITY, ACCURACY, OR SECURITY. THE ENTIRE RISK AS TO THE QUALITY AND
+PERFORMANCE OF THIS SOFTWARE IS WITH YOU.
+
+If you do not accept these terms in full, your sole and exclusive remedy is to
+stop using this Software and delete all copies of it.

@@ -1,0 +1,16 @@
+{
+  "name": "pi-connect-workbuddy",
+  "version": "0.1.0",
+  "description": "把 WorkBuddy 接入 Pi：原样保留的本机反代服务 + 15 个 wb_* 工具 + workbuddy-cn/global provider（移植自 gukangran2026-source/operit-connect-workbuddy）",
+  "keywords": ["pi-package", "workbuddy", "openai-compatible", "bridge"],
+  "license": "MIT",
+  "pi": {
+    "extensions": ["./extensions/workbuddy/index.ts"]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-ai": "*",
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  }
+}
