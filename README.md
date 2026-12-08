@@ -275,6 +275,64 @@ usage={input:0, output:0, totalTokens:0}
 0 token 说明请求根本没成功，不是解析问题。修完后 stage2 正常工作：stage1 5 条候选 → gate 批准 2 条、驳回 3 条。
 
 同样机制的补丁还有一个：`contrarian` 的 `getPiInvocation`（SDK host 下会 spawn 错入口，导致工具静默返回空）。
+
+## 本机插件盘点（2026-12-08）
+
+19 个包，928MB（其中 onnxruntime 288M + transformers 144M 是本地 embedding 模型）。
+每次请求的工具声明：**10.4KB / 152.8KB（7%）**，靠 `pi-cache-stack` 做按需激活。
+
+### 基础设施
+
+| 插件 | 版本 | 体积 | 作用 |
+|---|---|---|---|
+| `pi-kit-permissions` (vendor) | 0.5.0 | 128K | 工具护栏；只剩 24 条删除类规则 |
+| `pi-farm` (vendor) | 0.86.13 | — | `pp` 多会话 + tmux 常驻 |
+| `pi-mcp-adapter` | 7.0.1 | 5.4M | 3 个 MCP 服务器（frida/jshook/devtools，173 工具） |
+| `rpiv-i18n` | 2.16.0 | 75K | 中文化 |
+| `rpiv-ask-user-question` | 2.16.0 | 504K | `ask_user_question` |
+
+### 代码与上下文
+
+| 插件 | 版本 | 体积 | 作用 | 实测状态 |
+|---|---|---|---|---|
+| `pi-lens` | 4.5.3 | 31M | LSP / ast-grep / 诊断 | ✅ 30天 36 次 |
+| `pi-context-engine` | 0.15.0 | 18M+148M | 语义索引（1524 chunks） | ✅ 98% token 节省 |
+| `pi-context-view` | 0.9.1 | 770K | `/context usage` | ✅ |
+| `pi-smart-compact` | 10.9.0 | 3.1M | 可回滚压缩 | ⚠️ 未验证 |
+| `pi-compound` | 0.1.0 | 143K | 历史会话 → 偏好文档 | ✅ 5 处补丁 |
+| `pi-memory` | 0.4.2 | 127K | 长期记忆 + qmd | ✅ 23 次 |
+
+### 执行与并行
+
+| 插件 | 版本 | 体积 | 作用 | 实测状态 |
+|---|---|---|---|---|
+| `pi-background-tasks` | 2.6.10 | 6.5M | `bg_run` + **`fusion_*` 五模型融合推理** | ✅ bg_run 50 次；fusion 历来 0 次 |
+| `pi-btw` | 0.9.0 | 434K | `/btw` 旁支对话 | ⚠️ 未用过 |
+| `pi-superagent` (vendor) | 0.1.0 | 1.6M | GitHub issue → PR | ⚠️ 未用过 |
+| `pi-agent-browser-native` | 0.9.62 | 601K | 浏览器自动化 | ✅ 52 次 |
+
+### 自我改进
+
+| 插件 | 版本 | 体积 | 作用 | 实测状态 |
+|---|---|---|---|---|
+| `pi-cache-stack` | 0.5.2 | 88K | 按需工具（18 常驻 / 249 懒加载） | ✅ 请求体 152.8→10.4KB |
+| `pi-contrarian` | 0.1.26 | 172K | 第二意见 | ✅ 已打补丁 |
+| `pi-stuck-helper` | 1.0.0 | 42K | 死循环自检（纯技能） | ✅ 被动 |
+| `pi-selfskills` | 0.3.6 | 130K | `skill_manage` | ✅ 5 次 |
+
+### 装了但零调用（30 天）
+
+`fusion_reason` / `fusion_investigate` / `fusion_validate` / `bg_delegate` / `subagent_spawn` / `todo` / `schedule`
+
+`fusion_*` 是这套里最被浪费的能力：五模型并行推理 + evaluator 评审 + merger 合成，
+不是换模型，是把同一问题的多个答案交叉验证。难问题（架构决策、疑难 bug、要交叉验证的结论）应该用它。
+
+### 两处补丁（升级即失效）
+
+| 包 | 补丁 | 症状 | 恢复 |
+|---|---|---|---|
+| `pi-compound` | 5 处 | `Unexpected end of JSON input` | `bash scripts/patch-compound.sh` |
+| `pi-contrarian` | `getPiInvocation` | 工具静默返回空 | 手动改（未脚本化） |
 ## 已知限制
 
 - **积分与免费档**：`x0.00` 的模型（如 `hy4flash-free`）不扣积分、额度用完前可一直用；付费模型在积分为 0 时直接失败。所以记得至少保留一个 `x0.00` 模型当兜底。
