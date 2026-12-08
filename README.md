@@ -201,6 +201,37 @@ WORKBUDDY_BRIDGE_URL=http://127.0.0.1:8899 WORKBUDDY_BRIDGE_KEY=stub-key-123456 
 | Android Java 直调（ClipData / Intent） | pi-android 设备桥 | Pi 跑在容器 Linux，无 App Java 运行时 |
 | `hook.log` 里记录钩子探测 | 不记录 | Pi 侧钩子走的是 `before_provider_request`，探测开销约 1 ms，不落日志以免污染会话目录 |
 
+
+## 通知通道（notify-wxpusher）
+
+**为什么不用 ntfy**：这台 OPPO(ColorOS) 上 ntfy App 建立不了长连接 —— 实测
+`/proc/net/tcp6` 里没有任何属于 `io.heckel.ntfy`(uid 10019) 的 443 连接，
+订阅的 `instant=0`（轮询模式，PollWorker 间隔 1 小时），消息只在打开 App 时补拉。
+Doze 白名单、`RUN_ANY_IN_BACKGROUND=allow`、`am set-standby-bucket` 全试过，无效。
+系统直发 `cmd notification post` 也被 ROM 吞掉（`warning: could not find notification after enqueueing`）。
+
+**WxPusher 方案**（配置文件 `~/.pi/agent/wxpusher.json`）：
+
+```json
+{ "appToken": "AT_xxx", "uids": ["UID_xxx"], "enabled": true }
+```
+
+- `agent_end` 事件 → 每轮跑完推一条（带最后回复摘要，截 300 字）
+- `/notify-wx [文字]` 手动测试，同时报订阅人数
+- **关键坑**：WxPusher 返回 `code:1000` 只代表「接口处理成功」，真实投递看 `data[].code`。
+  `1001` = 该 UID 未订阅应用。实现里逐条校验，不复用外层码。
+
+## 索引（pi-context-engine）
+
+**`indexer.ignore` 不是 glob，是按段名精确匹配**（`pipeline.ts:176` 的 `ignoreSet.has(seg)`）。
+写 `account_pool_pi/**` 这种完全无效。`.cceignore` 支持 pattern，但 `pi -p` 下
+`ctx.cwd` 与 `process.cwd()` 不一致，实测也排除不干净。
+
+**唯一可靠做法**：把噪音目录物理移出项目树再建索引。
+`scripts/reindex-clean.sh` 一条命令完成（移走 → 建 → 移回）。
+
+embedding 模型必须手工灌（HF 在本机不可达）：`scripts/install-embedding-model.sh`。
+
 ## 已知限制
 
 - **积分与免费档**：`x0.00` 的模型（如 `hy4flash-free`）不扣积分、额度用完前可一直用；付费模型在积分为 0 时直接失败。所以记得至少保留一个 `x0.00` 模型当兜底。
